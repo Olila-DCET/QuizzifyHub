@@ -5,24 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Take Quiz | QuizzifyHub</title>
   <link rel="stylesheet" href="Quizzify1.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
-<body>
+<body class="take-quiz-page">
   <header class="main-header">
-    <div class="logo"  href="index.html">
+    <a class="logo" href="index.html">
       <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRoaiI6zhPtZgcCPSI1-WBqkRSALQsoscOng&s" alt="QuizzifyHub Logo" width="40" />
       <h1>Take Quiz</h1>
-    </div>
+    </a>
   </header>
 
-  <div style="max-width:600px;margin:1.5rem auto 0 auto;">
-    <button id="back-btn" class="btn btn-secondary" style="margin-bottom:1.5rem;">&larr; Back to Dashboard</button>
+  <div class="quiz-page-toolbar">
+    <button id="back-btn" class="btn btn-secondary">&larr; Back to Dashboard</button>
   </div>
 
   <main class="take-quiz-main">
     <div id="quiz-details" class="quiz-details"></div>
     <form id="quiz-form" class="quiz-form"></form>
-    <button id="submit-btn" class="btn btn-primary" style="margin-top: 1.5rem;">Submit Quiz</button>
-    <div id="quiz-result" class="quiz-result"></div>
+    <button id="submit-btn" class="btn btn-primary" type="submit" form="quiz-form">Submit Quiz</button>
+    <div id="quiz-result" class="quiz-result" aria-live="polite"></div>
   </main>
 
   <script src="take-quiz.js"></script>

@@ -20,55 +20,91 @@ if (backBtn) {
 }
 
 if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
-  quizDetails.innerHTML = '<p>⚠️ Quiz not found or has no questions. Please use a valid link.</p>';
+  const message = document.createElement('p');
+  message.className = 'quiz-notice';
+  message.textContent = 'Quiz not found or has no questions. Please use a valid link.';
+  quizDetails.appendChild(message);
   submitBtn.style.display = 'none';
 } else if (alreadyTaken) {
-  quizDetails.innerHTML = `
-    <h2>${quiz.title}</h2>
-    <p><strong>Grade:</strong> ${quiz.grade} | <strong>Subject:</strong> ${quiz.subject}</p>
-    <p><strong>Type:</strong> ${quiz.type === 'multiple' ? 'Multiple Choice' : 'Short Answer'}</p>
-    <div class="quiz-result" style="margin-top:1.5rem;color:var(--success);font-weight:600;">
-      You have already taken this quiz.
-    </div>
-  `;
+  renderQuizDetails();
+  const message = document.createElement('p');
+  message.className = 'quiz-notice';
+  message.textContent = 'You have already taken this quiz.';
+  quizDetails.appendChild(message);
   submitBtn.style.display = 'none';
 } else {
-  quizDetails.innerHTML = `
-    <h2>${quiz.title}</h2>
-    <p><strong>Grade:</strong> ${quiz.grade} | <strong>Subject:</strong> ${quiz.subject}</p>
-    <p><strong>Type:</strong> ${quiz.type === 'multiple' ? 'Multiple Choice' : 'Short Answer'}</p>
-  `;
+  renderQuizDetails();
 
   quiz.questions.forEach((q, i) => {
     const div = document.createElement('div');
     div.className = 'quiz-question';
-    div.innerHTML = `<p><strong>Q${i + 1}:</strong> ${q.questionText}</p>`;
+    const questionTitle = document.createElement('p');
+    questionTitle.className = 'quiz-question-title';
+    const questionNumber = document.createElement('span');
+    questionNumber.className = 'quiz-number';
+    questionNumber.textContent = String(i + 1);
+    const questionText = document.createElement('span');
+    questionText.textContent = q.questionText;
+    questionTitle.append(questionNumber, questionText);
+    div.appendChild(questionTitle);
 
     if (quiz.type === 'multiple') {
       q.options.forEach((opt, j) => {
         const optionLetter = String.fromCharCode(65 + j); // 'A', 'B', 'C', ...
-        div.innerHTML += `
-          <label>
-            <input type="radio" name="q${i}" value="${optionLetter}" required />
-            ${optionLetter}: ${opt}
-          </label><br/>
-        `;
+        const label = document.createElement('label');
+        label.className = 'quiz-option';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = `q${i}`;
+        input.value = optionLetter;
+        input.required = true;
+        const optionText = document.createElement('span');
+        optionText.textContent = `${optionLetter}: ${opt}`;
+        label.append(input, optionText);
+        div.appendChild(label);
       });
     } else {
-      div.innerHTML += `<input type="text" name="q${i}" required style="width: 100%; margin-top: 5px;" />`;
+      const input = document.createElement('input');
+      input.className = 'quiz-short-answer';
+      input.type = 'text';
+      input.name = `q${i}`;
+      input.placeholder = 'Type your answer here';
+      input.setAttribute('aria-label', `Answer to question ${i + 1}`);
+      input.required = true;
+      div.appendChild(input);
     }
 
     quizForm.appendChild(div);
   });
 }
 
-submitBtn.addEventListener('click', (e) => {
+function renderQuizDetails() {
+  const title = document.createElement('h2');
+  title.textContent = quiz.title;
+  const metadata = document.createElement('div');
+  metadata.className = 'quiz-metadata';
+
+  [
+    quiz.educationLevel === 'college' ? `Course: ${quiz.course}` : `Grade ${quiz.grade}`,
+    quiz.subject,
+    quiz.type === 'multiple' ? 'Multiple choice' : 'Short answer'
+  ].forEach((value) => {
+    const item = document.createElement('span');
+    item.className = 'quiz-meta-item';
+    item.textContent = value;
+    metadata.appendChild(item);
+  });
+
+  quizDetails.append(title, metadata);
+}
+
+quizForm.addEventListener('submit', (e) => {
   e.preventDefault();
 
   if (!quiz || !quiz.questions) return;
 
   if (alreadyTaken) {
-    resultDiv.innerHTML = `<div style="color:var(--warning);font-weight:600;">You have already taken this quiz.</div>`;
+    resultDiv.textContent = 'You have already taken this quiz.';
     return;
   }
 
@@ -86,7 +122,10 @@ submitBtn.addEventListener('click', (e) => {
     if (isCorrect) score++;
   });
 
-  resultDiv.innerHTML = `<h3>Your Score: ${score} / ${quiz.questions.length}</h3>`;
+  resultDiv.replaceChildren();
+  const scoreHeading = document.createElement('h3');
+  scoreHeading.textContent = `Your score: ${score} / ${quiz.questions.length}`;
+  resultDiv.appendChild(scoreHeading);
 
   quiz.questions.forEach((q, i) => {
     const userAnswer = (formData.get(`q${i}`) || 'None').trim();
@@ -95,12 +134,10 @@ submitBtn.addEventListener('click', (e) => {
       ? userAnswer.toUpperCase() === correctAnswer.toUpperCase()
       : userAnswer.toLowerCase() === correctAnswer.toLowerCase();
 
-    resultDiv.innerHTML += `
-      <p class="${isCorrect ? 'correct' : 'incorrect'}">
-        <strong>Q${i + 1}:</strong> Your Answer: ${userAnswer} | Correct Answer: ${correctAnswer}
-        ${isCorrect ? '✅' : '❌'}
-      </p>
-    `;
+    const answerResult = document.createElement('p');
+    answerResult.className = isCorrect ? 'correct' : 'incorrect';
+    answerResult.textContent = `Q${i + 1}: Your answer: ${userAnswer} | Correct answer: ${correctAnswer}`;
+    resultDiv.appendChild(answerResult);
   });
 
   quizResults.push({
