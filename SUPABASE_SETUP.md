@@ -21,7 +21,7 @@ The shared question bank uses Supabase Postgres and is read-only from the websit
 
 Serve the workspace over HTTP instead of opening the HTML files directly. In VS Code, use Live Server, or run `py -m http.server 5500` from the project directory and open `http://localhost:5500/index.html`.
 
-Open the dashboard and choose an education level. K–12 searches filter by grade, one of these five subjects (Math, English, Science, Filipino, or Araling Panlipunan), and question type; college searches filter by one of the eight CHED General Education core courses and question type. Matching published questions can be turned into a practice quiz. The website does not write question-bank rows; import reviewed material through the Supabase dashboard.
+Open the dashboard to see all published questions in the shared bank, grouped into expandable topic cards. Use the filters to narrow the list: K–12 questions can be filtered by grade, one of the five subjects (Math, English, Science, Filipino, or Araling Panlipunan), and question type; college questions can be filtered by one of the eight CHED General Education core courses and question type. The displayed questions can be turned into a practice quiz. The website does not write question-bank rows; import reviewed material through the Supabase dashboard.
 
 ## 3. Import licensed questions
 

@@ -36,6 +36,7 @@ if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
   renderQuizDetails();
 
   quiz.questions.forEach((q, i) => {
+    const questionType = q.type || quiz.type;
     const div = document.createElement('div');
     div.className = 'quiz-question';
     const questionTitle = document.createElement('p');
@@ -48,7 +49,7 @@ if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
     questionTitle.append(questionNumber, questionText);
     div.appendChild(questionTitle);
 
-    if (quiz.type === 'multiple') {
+    if (questionType === 'multiple') {
       q.options.forEach((opt, j) => {
         const optionLetter = String.fromCharCode(65 + j); // 'A', 'B', 'C', ...
         const label = document.createElement('label');
@@ -85,9 +86,13 @@ function renderQuizDetails() {
   metadata.className = 'quiz-metadata';
 
   [
-    quiz.educationLevel === 'college' ? `Course: ${quiz.course}` : `Grade ${quiz.grade}`,
+    quiz.educationLevel === 'college'
+      ? `Course: ${quiz.course}`
+      : quiz.educationLevel === 'all' ? 'All levels' : `Grade ${quiz.grade}`,
     quiz.subject,
-    quiz.type === 'multiple' ? 'Multiple choice' : 'Short answer'
+    quiz.educationLevel === 'all'
+      ? 'Mixed question types'
+      : quiz.type === 'multiple' ? 'Multiple choice' : 'Short answer'
   ].forEach((value) => {
     const item = document.createElement('span');
     item.className = 'quiz-meta-item';
@@ -112,10 +117,11 @@ quizForm.addEventListener('submit', (e) => {
   let score = 0;
 
   quiz.questions.forEach((q, i) => {
+    const questionType = q.type || quiz.type;
     const answer = (formData.get(`q${i}`) || '').trim();
     const correct = q.answer.trim();
 
-    const isCorrect = quiz.type === 'multiple'
+    const isCorrect = questionType === 'multiple'
       ? answer.toUpperCase() === correct.toUpperCase()
       : answer.toLowerCase() === correct.toLowerCase();
 
@@ -128,9 +134,10 @@ quizForm.addEventListener('submit', (e) => {
   resultDiv.appendChild(scoreHeading);
 
   quiz.questions.forEach((q, i) => {
+    const questionType = q.type || quiz.type;
     const userAnswer = (formData.get(`q${i}`) || 'None').trim();
     const correctAnswer = q.answer;
-    const isCorrect = quiz.type === 'multiple'
+    const isCorrect = questionType === 'multiple'
       ? userAnswer.toUpperCase() === correctAnswer.toUpperCase()
       : userAnswer.toLowerCase() === correctAnswer.toLowerCase();
 

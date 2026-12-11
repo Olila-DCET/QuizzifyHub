@@ -19,15 +19,16 @@ function setQuestionBankStatus(message, isError) {
 }
 
 function syncQuestionBankFields() {
+  const isK12 = questionBankLevel.value === 'k12';
   const isCollege = questionBankLevel.value === 'college';
-  questionBankGradeField.hidden = isCollege;
-  questionBankGrade.disabled = isCollege;
+  questionBankGradeField.hidden = !isK12;
+  questionBankGrade.disabled = !isK12;
   questionBankCourseField.hidden = !isCollege;
   questionBankCourse.required = isCollege;
   questionBankCourse.disabled = !isCollege;
-  questionBankSubjectField.hidden = isCollege;
-  questionBankSubject.required = !isCollege;
-  questionBankSubject.disabled = isCollege;
+  questionBankSubjectField.hidden = !isK12;
+  questionBankSubject.required = isK12;
+  questionBankSubject.disabled = !isK12;
 }
 
 function getSupabaseConfig() {
@@ -98,21 +99,71 @@ function renderQuestion(question, index) {
   return card;
 }
 
+function groupQuestionsByTopic(questions) {
+  const groups = new Map();
+  questions.forEach((question) => {
+    const context = question.course || question.subject || 'General';
+    const topic = question.topic || 'Other questions';
+    const key = `${context}\u0000${topic}`;
+    if (!groups.has(key)) {
+      groups.set(key, { context, topic, questions: [] });
+    }
+    groups.get(key).questions.push(question);
+  });
+  return [...groups.values()].sort((first, second) =>
+    first.topic.localeCompare(second.topic) || first.context.localeCompare(second.context)
+  );
+}
+
+function renderTopicCard(group) {
+  const card = document.createElement('details');
+  card.className = 'question-topic-card';
+
+  const summary = document.createElement('summary');
+  const title = document.createElement('span');
+  title.className = 'question-topic-title';
+  title.textContent = group.topic;
+  const context = document.createElement('span');
+  context.className = 'question-topic-context';
+  context.textContent = group.context;
+  const count = document.createElement('span');
+  count.className = 'question-topic-count';
+  count.textContent = `${group.questions.length} question${group.questions.length === 1 ? '' : 's'}`;
+  summary.append(title, context, count);
+
+  const questionList = document.createElement('div');
+  questionList.className = 'question-topic-questions';
+  group.questions.forEach((question, index) => {
+    questionList.appendChild(renderQuestion(question, index));
+  });
+
+  card.append(summary, questionList);
+  return card;
+}
+
 function buildQuestionBankUrl(config) {
   const params = new URLSearchParams({
     select: 'id,education_level,curriculum,grade_level,course,subject,topic,learning_competency,quarter,question_type,question_text,options,answer,explanation,source_title,source_url,license,attribution',
     is_published: 'eq.true',
-    education_level: `eq.${questionBankLevel.value}`,
-    question_type: `eq.${questionBankType.value}`,
     order: 'subject.asc,created_at.asc',
-    limit: '50'
+    limit: '500'
   });
 
+  if (questionBankLevel.value !== 'all') {
+    params.set('education_level', `eq.${questionBankLevel.value}`);
+  }
   if (questionBankLevel.value === 'k12') {
-    params.set('grade_level', `eq.${questionBankGrade.value}`);
-    params.set('subject', `eq.${questionBankSubject.value.trim()}`);
-  } else {
+    if (questionBankGrade.value !== 'all') {
+      params.set('grade_level', `eq.${questionBankGrade.value}`);
+    }
+    if (questionBankSubject.value !== 'all') {
+      params.set('subject', `eq.${questionBankSubject.value.trim()}`);
+    }
+  } else if (questionBankLevel.value === 'college' && questionBankCourse.value !== 'all') {
     params.set('course', `eq.${questionBankCourse.value.trim()}`);
+  }
+  if (questionBankType.value !== 'all') {
+    params.set('question_type', `eq.${questionBankType.value}`);
   }
 
   return `${config.url}/rest/v1/question_bank?${params.toString()}`;
@@ -121,50 +172,68 @@ function buildQuestionBankUrl(config) {
 questionBankLevel.addEventListener('change', syncQuestionBankFields);
 syncQuestionBankFields();
 
-questionBankForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
+async function loadQuestionBank() {
   questionBankResults.replaceChildren();
   questionBankStart.hidden = true;
   questionBankStart.disabled = true;
   loadedQuestions = [];
-  setQuestionBankStatus('Searching the shared question bank...', false);
+  setQuestionBankStatus('Loading published questions...', false);
 
   try {
     const config = getSupabaseConfig();
-    const response = await fetch(buildQuestionBankUrl(config), {
-      headers: {
-        apikey: config.publishableKey
+    const questions = [];
+    let offset = 0;
+    let page;
+    do {
+      const response = await fetch(buildQuestionBankUrl(config), {
+        headers: {
+          apikey: config.publishableKey,
+          Range: `${offset}-${offset + 499}`
+        }
+      });
+
+      if (!response.ok) {
+        const detail = await response.text();
+        throw new Error(`Question bank request failed (${response.status}): ${detail}`);
       }
-    });
 
-    if (!response.ok) {
-      const detail = await response.text();
-      throw new Error(`Question bank request failed (${response.status}): ${detail}`);
-    }
-
-    const questions = await response.json();
-    if (!Array.isArray(questions)) {
-      throw new Error('The question bank returned an unexpected response.');
-    }
+      page = await response.json();
+      if (!Array.isArray(page)) {
+        throw new Error('The question bank returned an unexpected response.');
+      }
+      questions.push(...page);
+      offset += page.length;
+    } while (page.length === 500);
 
     if (questions.length === 0) {
-      setQuestionBankStatus('No published questions match those filters yet.', false);
+      setQuestionBankStatus('No published questions are available yet.', false);
       return;
     }
 
     loadedQuestions = questions;
     const fragment = document.createDocumentFragment();
-    questions.forEach((question, index) => {
-      fragment.appendChild(renderQuestion(question, index));
+    const topicGroups = groupQuestionsByTopic(questions);
+    topicGroups.forEach((group) => {
+      fragment.appendChild(renderTopicCard(group));
     });
     questionBankResults.appendChild(fragment);
     questionBankStart.hidden = false;
     questionBankStart.disabled = false;
-    setQuestionBankStatus(`${questions.length} question${questions.length === 1 ? '' : 's'} found. Answers are hidden until you submit the practice quiz.`, false);
+    setQuestionBankStatus(
+      `${questions.length} published question${questions.length === 1 ? '' : 's'} across ${topicGroups.length} topic${topicGroups.length === 1 ? '' : 's'}. Expand a topic to browse its questions.`,
+      false
+    );
   } catch (error) {
     setQuestionBankStatus(error.message, true);
   }
+}
+
+questionBankForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await loadQuestionBank();
 });
+
+loadQuestionBank();
 
 questionBankStart.addEventListener('click', () => {
   if (loadedQuestions.length === 0) {
@@ -173,21 +242,19 @@ questionBankStart.addEventListener('click', () => {
   }
 
   try {
-    const levelName = questionBankLevel.value === 'k12'
-      ? questionBankGrade.value
-      : questionBankCourse.value.trim();
     const quiz = {
       id: `bank_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      title: `${questionBankSubject.value.trim()} Practice`,
-      grade: levelName,
-      educationLevel: questionBankLevel.value,
-      course: questionBankLevel.value === 'college' ? levelName : null,
-      subject: questionBankSubject.value.trim(),
-      type: questionBankType.value,
+      title: 'Question Bank Practice',
+      grade: 'Mixed levels',
+      educationLevel: 'all',
+      course: null,
+      subject: 'Mixed subjects',
+      type: 'multiple',
       questions: loadedQuestions.map((question) => ({
         questionText: question.question_text,
         options: question.options,
-        answer: question.answer
+        answer: question.answer,
+        type: question.question_type
       }))
     };
 
