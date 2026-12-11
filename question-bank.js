@@ -80,19 +80,6 @@ function renderQuestion(question, index) {
     card.appendChild(options);
   }
 
-  const source = document.createElement('p');
-  source.className = 'question-bank-source';
-  source.textContent = `${question.source_title} · ${question.license}`;
-  const sourceLink = document.createElement('a');
-  sourceLink.href = question.source_url;
-  sourceLink.target = '_blank';
-  sourceLink.rel = 'noopener noreferrer';
-  sourceLink.textContent = 'License details';
-  const attribution = document.createElement('p');
-  attribution.className = 'question-bank-attribution';
-  attribution.textContent = question.attribution;
-  card.append(source, sourceLink, attribution);
-
   return card;
 }
 
@@ -164,7 +151,15 @@ function renderTopicCard(group) {
   });
 
   preview.append(previewSummary, questionList);
-  card.append(header, preview);
+  const communityAttribution = group.questions.find((question) => question.quiz_submission_id)?.attribution;
+  if (communityAttribution) {
+    const credit = document.createElement('p');
+    credit.className = 'question-topic-credit';
+    credit.textContent = communityAttribution;
+    card.append(header, credit, preview);
+  } else {
+    card.append(header, preview);
+  }
   return card;
 }
 
@@ -225,7 +220,7 @@ function updateActiveFilters() {
 
 function buildQuestionBankUrl(config, offset) {
   const params = new URLSearchParams({
-    select: 'id,education_level,curriculum,grade_level,course,subject,topic,learning_competency,quarter,question_type,question_text,options,answer,explanation,source_title,source_url,license,attribution',
+    select: 'id,education_level,curriculum,grade_level,course,subject,topic,learning_competency,quarter,question_type,question_text,options,answer,explanation',
     is_published: 'eq.true',
     order: 'subject.asc,created_at.asc,id.asc',
     limit: '500',

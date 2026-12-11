@@ -1282,24 +1282,16 @@ input:focus-visible {
   font-size: 0.9rem;
 }
 
-.question-bank-source,
-.question-bank-attribution {
-  margin: 0.6rem 0 0;
+.question-bank-credit,
+.question-topic-credit {
+  margin: 0.6rem 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
-.question-bank-card > a {
-  display: inline-block;
-  margin-top: 0.5rem;
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.question-bank-card > a:hover {
-  text-decoration: underline;
+.question-bank-credit a {
+  color: inherit;
 }
 
 #question-bank-start {
