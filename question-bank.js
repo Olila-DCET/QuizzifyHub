@@ -223,12 +223,13 @@ function updateActiveFilters() {
   });
 }
 
-function buildQuestionBankUrl(config) {
+function buildQuestionBankUrl(config, offset) {
   const params = new URLSearchParams({
     select: 'id,education_level,curriculum,grade_level,course,subject,topic,learning_competency,quarter,question_type,question_text,options,answer,explanation,source_title,source_url,license,attribution',
     is_published: 'eq.true',
     order: 'subject.asc,created_at.asc,id.asc',
-    limit: '500'
+    limit: '500',
+    offset: String(offset)
   });
 
   if (questionBankLevel.value !== 'all') {
@@ -251,12 +252,13 @@ function buildQuestionBankUrl(config) {
   return `${config.url}/rest/v1/question_bank?${params.toString()}`;
 }
 
-function buildApprovedQuizUrl(config) {
+function buildApprovedQuizUrl(config, offset) {
   const params = new URLSearchParams({
     select: 'id,title,education_level,grade_level,course,subject,difficulty,question_type,questions,submitted_by',
     status: 'eq.approved',
     order: 'created_at.asc,id.asc',
-    limit: '500'
+    limit: '500',
+    offset: String(offset)
   });
 
   if (questionBankLevel.value !== 'all') {
@@ -280,15 +282,23 @@ function buildApprovedQuizUrl(config) {
   return `${config.url}/rest/v1/quiz_submissions?${params.toString()}`;
 }
 
+function getResponseTotalCount(response, resourceName) {
+  const contentRange = response.headers.get('content-range');
+  const match = contentRange && contentRange.match(/\/(\d+)$/);
+  if (!match || !Number.isSafeInteger(Number(match[1]))) {
+    throw new Error(`${resourceName} response did not include a valid total count.`);
+  }
+  return Number(match[1]);
+}
+
 async function fetchQuestionRows(config) {
   const questions = [];
   let offset = 0;
-  let page;
-  do {
-    const response = await fetch(buildQuestionBankUrl(config), {
+  while (true) {
+    const response = await fetch(buildQuestionBankUrl(config, offset), {
       headers: {
         apikey: config.publishableKey,
-        Range: `${offset}-${offset + 499}`
+        Prefer: 'count=exact'
       }
     });
 
@@ -296,13 +306,18 @@ async function fetchQuestionRows(config) {
       throw new Error(`Question bank request failed (${response.status}): ${await response.text()}`);
     }
 
-    page = await response.json();
+    const totalCount = getResponseTotalCount(response, 'Question bank');
+    const page = await response.json();
     if (!Array.isArray(page)) {
       throw new Error('The question bank returned an unexpected response.');
     }
     questions.push(...page);
     offset += page.length;
-  } while (page.length === 500);
+    if (offset >= totalCount) break;
+    if (page.length === 0) {
+      throw new Error('The question bank returned an empty page before all rows were loaded.');
+    }
+  }
 
   return questions;
 }
@@ -310,12 +325,11 @@ async function fetchQuestionRows(config) {
 async function fetchApprovedCommunityQuestions(config) {
   const submissions = [];
   let offset = 0;
-  let page;
-  do {
+  while (true) {
     const response = await fetch(buildApprovedQuizUrl(config, offset), {
       headers: {
         apikey: config.publishableKey,
-        Range: `${offset}-${offset + 499}`
+        Prefer: 'count=exact'
       }
     });
 
@@ -323,13 +337,18 @@ async function fetchApprovedCommunityQuestions(config) {
       throw new Error(`Community quiz bank request failed (${response.status}): ${await response.text()}`);
     }
 
-    page = await response.json();
+    const totalCount = getResponseTotalCount(response, 'Community quiz bank');
+    const page = await response.json();
     if (!Array.isArray(page)) {
       throw new Error('The community quiz bank returned an unexpected response.');
     }
     submissions.push(...page);
     offset += page.length;
-  } while (page.length === 500);
+    if (offset >= totalCount) break;
+    if (page.length === 0) {
+      throw new Error('The community quiz bank returned an empty page before all rows were loaded.');
+    }
+  }
 
   return submissions.flatMap((submission) => submission.questions.map((question, index) => ({
     id: `${submission.id}_${index}`,
