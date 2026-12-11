@@ -21,7 +21,7 @@ quizForm.addEventListener('submit', (e) => {
 
   const title = capitalize(document.getElementById('quiz-title').value.trim());
   const grade = capitalize(document.getElementById('quiz-grade').value.trim());
-  const subject = capitalize(document.getElementById('quiz-subject').value.trim());
+  const subject = document.getElementById('quiz-subject').value;
   const type = document.querySelector('input[name="answer-type"]:checked')?.value;
 
   if (!title || !grade || !subject || !type) return alert('Please fill in all fields.');

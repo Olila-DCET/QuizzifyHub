@@ -6,12 +6,10 @@ const submitBtn = document.getElementById('submit-btn');
 const resultDiv = document.getElementById('quiz-result');
 const backBtn = document.getElementById('back-btn');
 const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]');
-const quiz = quizzes.find(q => q.id === quizId);
+let quiz = quizzes.find(q => q.id === quizId);
 const username = localStorage.getItem('username') || 'guest';
 const quizResults = JSON.parse(localStorage.getItem('quizResults') || '[]');
-const alreadyTaken = quizResults.some(
-  r => r.quizId === quizId && r.username === username
-);
+let alreadyTaken = false;
 
 if (backBtn) {
   backBtn.addEventListener('click', () => {
@@ -19,22 +17,55 @@ if (backBtn) {
   });
 }
 
-if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
-  const message = document.createElement('p');
-  message.className = 'quiz-notice';
-  message.textContent = 'Quiz not found or has no questions. Please use a valid link.';
-  quizDetails.appendChild(message);
-  submitBtn.style.display = 'none';
-} else if (alreadyTaken) {
-  renderQuizDetails();
-  const message = document.createElement('p');
-  message.className = 'quiz-notice';
-  message.textContent = 'You have already taken this quiz.';
-  quizDetails.appendChild(message);
-  submitBtn.style.display = 'none';
-} else {
-  renderQuizDetails();
+async function loadSharedQuiz(id) {
+  const config = window.QUIZZIFY_SUPABASE_CONFIG;
+  if (!config || !config.url || !config.publishableKey) {
+    throw new Error('The shared quiz service is not configured.');
+  }
 
+  const projectUrl = new URL(config.url);
+  if (projectUrl.protocol !== 'https:') {
+    throw new Error('The Supabase project URL must use HTTPS.');
+  }
+
+  const params = new URLSearchParams({
+    select: 'id,title,education_level,grade_level,course,subject,difficulty,question_type,questions,submitted_by',
+    id: `eq.${id}`,
+    status: 'eq.approved',
+    limit: '1'
+  });
+  const response = await fetch(`${projectUrl.origin}/rest/v1/quiz_submissions?${params.toString()}`, {
+    headers: { apikey: config.publishableKey }
+  });
+  if (!response.ok) {
+    throw new Error(`Shared quiz request failed (${response.status}): ${await response.text()}`);
+  }
+
+  const submissions = await response.json();
+  if (!Array.isArray(submissions)) {
+    throw new Error('The shared quiz service returned an unexpected response.');
+  }
+  const submission = submissions[0];
+  if (!submission) return null;
+
+  return {
+    id: submission.id,
+    title: submission.title,
+    grade: submission.grade_level || submission.course,
+    educationLevel: submission.education_level,
+    course: submission.course,
+    subject: submission.subject,
+    difficulty: submission.difficulty,
+    type: submission.question_type,
+    createdBy: submission.submitted_by,
+    questions: submission.questions.map((question) => ({
+      ...question,
+      type: submission.question_type
+    }))
+  };
+}
+
+function renderQuizQuestions() {
   quiz.questions.forEach((q, i) => {
     const questionType = q.type || quiz.type;
     const div = document.createElement('div');
@@ -51,7 +82,7 @@ if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
 
     if (questionType === 'multiple') {
       q.options.forEach((opt, j) => {
-        const optionLetter = String.fromCharCode(65 + j); // 'A', 'B', 'C', ...
+        const optionLetter = String.fromCharCode(65 + j);
         const label = document.createElement('label');
         label.className = 'quiz-option';
         const input = document.createElement('input');
@@ -79,21 +110,62 @@ if (!quizId || !quiz || !quiz.questions || !quiz.questions.length) {
   });
 }
 
+async function initializeQuiz() {
+  if (!quizId) {
+    quizDetails.textContent = 'Quiz not found or has no questions. Please use a valid link.';
+    submitBtn.style.display = 'none';
+    return;
+  }
+
+  if (!quiz) {
+    try {
+      quiz = await loadSharedQuiz(quizId);
+    } catch (error) {
+      quizDetails.textContent = error.message;
+      submitBtn.style.display = 'none';
+      return;
+    }
+  }
+
+  if (!quiz || !quiz.questions || !quiz.questions.length) {
+    quizDetails.textContent = 'Quiz not found or has no questions. Please use a valid link.';
+    submitBtn.style.display = 'none';
+    return;
+  }
+
+  alreadyTaken = quizResults.some((result) => result.quizId === quizId && result.username === username);
+  renderQuizDetails();
+  if (alreadyTaken) {
+    const message = document.createElement('p');
+    message.className = 'quiz-notice';
+    message.textContent = 'You have already taken this quiz.';
+    quizDetails.appendChild(message);
+    submitBtn.style.display = 'none';
+    return;
+  }
+
+  renderQuizQuestions();
+  submitBtn.disabled = false;
+}
+
 function renderQuizDetails() {
   const title = document.createElement('h2');
   title.textContent = quiz.title;
   const metadata = document.createElement('div');
   metadata.className = 'quiz-metadata';
+  const questionTypes = new Set(quiz.questions.map((question) => question.type || quiz.type));
+  const questionTypeLabel = questionTypes.size > 1
+    ? 'Mixed question types'
+    : questionTypes.has('multiple') ? 'Multiple choice' : 'Short answer';
 
   [
     quiz.educationLevel === 'college'
       ? `Course: ${quiz.course}`
-      : quiz.educationLevel === 'all' ? 'All levels' : `Grade ${quiz.grade}`,
+      : quiz.grade,
     quiz.subject,
-    quiz.educationLevel === 'all'
-      ? 'Mixed question types'
-      : quiz.type === 'multiple' ? 'Multiple choice' : 'Short answer'
-  ].forEach((value) => {
+    quiz.difficulty ? `Difficulty: ${quiz.difficulty.charAt(0).toUpperCase()}${quiz.difficulty.slice(1)}` : null,
+    questionTypeLabel
+  ].filter(Boolean).forEach((value) => {
     const item = document.createElement('span');
     item.className = 'quiz-meta-item';
     item.textContent = value;
@@ -153,6 +225,7 @@ quizForm.addEventListener('submit', (e) => {
     title: quiz.title,
     subject: quiz.subject,
     grade: quiz.grade,
+    difficulty: quiz.difficulty || null,
     score,
     total: quiz.questions.length,
     date: Date.now()
@@ -162,3 +235,5 @@ quizForm.addEventListener('submit', (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = "Quiz Taken";
 });
+
+void initializeQuiz();

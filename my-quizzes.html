@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuizzifyHub | My Quizzes</title>
+  <link rel="stylesheet" href="Quizzify1.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="dashboard-page">
+  <div class="dashboard-layout">
+    <aside class="user-sidebar" aria-label="User menu">
+      <a class="logo" href="index.html">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSRoaiI6zhPtZgcCPSI1-WBqkRSALQsoscOng&s" alt="QuizzifyHub Logo" width="40" />
+        <h1>QuizzifyHub</h1>
+      </a>
+      <nav class="user-sidebar-nav" aria-label="Dashboard navigation">
+        <a href="dashboard.html#question-bank-section" class="sidebar-link">Question Bank</a>
+        <a href="dashboard.html#available-quizzes" class="sidebar-link">Available Quizzes</a>
+        <a href="my-quizzes.html" class="sidebar-link active" aria-current="page">My Quizzes</a>
+        <a href="my-results.html" class="sidebar-link">My Results</a>
+      </nav>
+      <div class="sidebar-account">
+        <span id="username-display" class="username-label">Hello, User</span>
+        <button id="logout-btn" class="logout-btn">Logout</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="dashboard-welcome">
+        <p class="section-eyebrow">Created by you</p>
+        <h2>My Quizzes</h2>
+        <p>Your published quizzes and submissions awaiting approval.</p>
+      </div>
+      <section class="quiz-list" aria-labelledby="my-quizzes-heading">
+        <div class="section-heading">
+          <div>
+            <p class="section-eyebrow">Your quiz collection</p>
+            <h2 id="my-quizzes-heading">My Quizzes</h2>
+          </div>
+        </div>
+        <div id="my-quiz-container"></div>
+      </section>
+    </main>
+  </div>
+  <script src="supabase-config.js"></script>
+  <script src="user-pages.js"></script>
+</body>
+</html>

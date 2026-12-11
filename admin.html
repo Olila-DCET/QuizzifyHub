@@ -15,11 +15,25 @@
 
   <main class="admin-main">
     <section class="admin-section">
+      <h2>Shared Quiz Review</h2>
+      <p>Shared user-created quizzes stay pending until approved in Supabase. Run the <a href="supabase/review-quiz-submissions.sql">review query</a> in the Supabase SQL Editor; this demo page's local approval buttons do not publish to the shared bank.</p>
+    </section>
+
+    <section class="admin-section">
       <h2>Create a New Quiz</h2>
       <form id="create-quiz-form">
         <input type="text" id="quiz-title" placeholder="Quiz Title" required />
         <input type="text" id="quiz-grade" placeholder="Grade Level (e.g. Grade 6)" required />
-        <input type="text" id="quiz-subject" placeholder="Subject (e.g. Science)" required />
+        <label for="quiz-subject">Subject</label>
+        <select id="quiz-subject" required>
+          <option value="Science">Science</option>
+          <option value="Filipino">Filipino</option>
+          <option value="English">English</option>
+          <option value="ESP">ESP</option>
+          <option value="Math">Math</option>
+          <option value="MAPEH">MAPEH</option>
+          <option value="TLE">TLE</option>
+        </select>
 
         <div class="answer-type-selection">
           <p><strong>Select Answer Type:</strong></p>

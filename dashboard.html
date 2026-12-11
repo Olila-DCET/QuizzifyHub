@@ -15,13 +15,56 @@
     <p class="modal-eyebrow">Share something you know</p>
     <h2>Create a Quiz</h2>
     <form id="student-quiz-form">
-      <input type="text" id="student-quiz-title" placeholder="Quiz Title" required />
-      <input type="text" id="student-quiz-grade" placeholder="Grade Level" required />
-      <input type="text" id="student-quiz-subject" placeholder="Subject" required />
+      <input type="text" id="student-quiz-title" placeholder="Quiz Title" maxlength="120" required />
+      <label for="student-quiz-education-level">Education level</label>
+      <select id="student-quiz-education-level" required>
+        <option value="k12">K-12</option>
+        <option value="college">College</option>
+      </select>
+      <label id="student-quiz-grade-label" for="student-quiz-grade">Grade level</label>
+      <select id="student-quiz-grade" required>
+        <option value="" selected disabled>Choose a grade</option>
+        <option value="Kindergarten">Kindergarten</option>
+        <option value="Grade 1">Grade 1</option>
+        <option value="Grade 2">Grade 2</option>
+        <option value="Grade 3">Grade 3</option>
+        <option value="Grade 4">Grade 4</option>
+        <option value="Grade 5">Grade 5</option>
+        <option value="Grade 6">Grade 6</option>
+        <option value="Grade 7">Grade 7</option>
+        <option value="Grade 8">Grade 8</option>
+        <option value="Grade 9">Grade 9</option>
+        <option value="Grade 10">Grade 10</option>
+        <option value="Grade 11">Grade 11</option>
+        <option value="Grade 12">Grade 12</option>
+      </select>
+      <label id="student-quiz-course-label" for="student-quiz-course" hidden>College course</label>
+      <input type="text" id="student-quiz-course" placeholder="e.g. Ethics" maxlength="100" hidden disabled />
+      <label for="student-quiz-subject">Subject</label>
+      <select id="student-quiz-subject" required>
+        <option value="Science">Science</option>
+        <option value="Filipino">Filipino</option>
+        <option value="English">English</option>
+        <option value="ESP">ESP</option>
+        <option value="Math">Math</option>
+        <option value="MAPEH">MAPEH</option>
+        <option value="TLE">TLE</option>
+      </select>
+      <label for="student-quiz-difficulty">Quiz difficulty</label>
+      <select id="student-quiz-difficulty" required>
+        <option value="easy">Easy</option>
+        <option value="moderate">Moderate</option>
+        <option value="hard">Hard</option>
+        <option value="extreme">Extreme</option>
+      </select>
       <div class="answer-type-selection">
         <label><input type="radio" name="student-answer-type" value="multiple" required /> Multiple Choice</label>
         <label><input type="radio" name="student-answer-type" value="short" required /> Short Answer</label>
       </div>
+      <label class="quiz-license-consent">
+        <input type="checkbox" id="student-quiz-license-agreement" required />
+        I created these questions or have permission to share them under CC BY 4.0.
+      </label>
       <button type="submit" class="btn btn-primary">Next: Add Questions</button>
       <button type="button" id="cancel-student-quiz-btn" class="btn btn-secondary">Cancel</button>
     </form>
@@ -38,8 +81,9 @@
     </a>
     <nav class="user-sidebar-nav" aria-label="Dashboard navigation">
       <a href="#question-bank-section" class="sidebar-link active">Question Bank</a>
-      <a href="#community-quizzes" class="sidebar-link">Your Quizzes</a>
-      <a href="#my-results" class="sidebar-link">My Results</a>
+      <a href="#available-quizzes" class="sidebar-link">Available Quizzes</a>
+      <a href="my-quizzes.html" class="sidebar-link">My Quizzes</a>
+      <a href="my-results.html" class="sidebar-link">My Results</a>
     </nav>
     <button id="student-create-quiz-btn" class="btn btn-primary dashboard-create-btn">Create a Quiz</button>
     <div class="sidebar-account">
@@ -52,7 +96,7 @@
   <div class="dashboard-welcome">
     <p class="section-eyebrow">Your learning space</p>
     <h2>Explore questions and practice at your pace.</h2>
-    <p>Browse the shared question bank or try a quiz from the community.</p>
+    <p>Browse published questions by topic or choose a quiz to practice.</p>
   </div>
 
   <section class="question-bank-section" id="question-bank-section">
@@ -61,7 +105,7 @@
         <p class="section-eyebrow">Shared practice library</p>
         <h2>Question Bank</h2>
       </div>
-      <span class="section-note">Browse questions by curriculum, course, and subject</span>
+      <span class="section-note">Browse by education level, grade, and subject</span>
     </div>
     <form id="question-bank-filters" class="question-bank-filters">
       <label for="question-bank-level">Education level
@@ -89,27 +133,16 @@
           <option value="Grade 12">Grade 12</option>
         </select>
       </label>
-      <label id="question-bank-course-field" for="question-bank-course" hidden>College course
-        <select id="question-bank-course" name="course" required disabled>
-          <option value="all" selected>All courses</option>
-          <option value="Understanding the Self">Understanding the Self</option>
-          <option value="Readings in Philippine History">Readings in Philippine History</option>
-          <option value="The Contemporary World">The Contemporary World</option>
-          <option value="Mathematics in the Modern World">Mathematics in the Modern World</option>
-          <option value="Purposive Communication">Purposive Communication</option>
-          <option value="Art Appreciation">Art Appreciation</option>
-          <option value="Science, Technology, and Society">Science, Technology, and Society</option>
-          <option value="Ethics">Ethics</option>
-        </select>
-      </label>
       <label id="question-bank-subject-field" for="question-bank-subject">Subject
         <select id="question-bank-subject" name="subject" required>
           <option value="all" selected>All subjects</option>
-          <option value="Math">Math</option>
-          <option value="English">English</option>
           <option value="Science">Science</option>
           <option value="Filipino">Filipino</option>
-          <option value="Araling Panlipunan">Araling Panlipunan</option>
+          <option value="English">English</option>
+          <option value="ESP">ESP</option>
+          <option value="Math">Math</option>
+          <option value="MAPEH">MAPEH</option>
+          <option value="TLE">TLE</option>
         </select>
       </label>
       <label for="question-bank-type">Question type
@@ -121,59 +154,30 @@
       </label>
       <button type="submit" class="btn btn-primary">Apply filters</button>
     </form>
+    <div id="question-bank-active-filters" class="question-bank-active-filters" aria-live="polite"></div>
     <p id="question-bank-status" class="question-bank-status" role="status" aria-live="polite">
       Loading published questions...
     </p>
     <div id="question-bank-results" class="question-bank-results"></div>
-    <button id="question-bank-start" class="btn btn-primary" type="button" hidden disabled>Start practice</button>
+    <button id="question-bank-start" class="btn btn-primary" type="button" hidden disabled>Practice all displayed questions</button>
   </section>
 
-  <section class="quiz-list" id="community-quizzes">
+  <section class="quiz-list" id="available-quizzes">
     <div class="section-heading">
       <div>
         <p class="section-eyebrow">Explore and practice</p>
-        <h2>Your Quizzes</h2>
+        <h2>Available Quizzes</h2>
       </div>
-      <span class="section-note">Pick a subject to get started</span>
+      <span class="section-note">Quizzes shared by other users and admins</span>
     </div>
-    <div id="quiz-container">
-      <div class="quiz-category" id="category-History">
-        <h4>History</h4>
-        <div class="quiz-items"></div>
-      </div>
-      <div class="quiz-category" id="category-Math">
-        <h4>Math</h4>
-        <div class="quiz-items"></div>
-      </div>
-      <div class="quiz-category" id="category-Filipino">
-        <h4>Filipino</h4>
-        <div class="quiz-items"></div>
-      </div>
-      <div class="quiz-category" id="category-English">
-        <h4>English</h4>
-        <div class="quiz-items"></div>
-      </div>
-      <div class="quiz-category" id="category-Science">
-        <h4>Science</h4>
-        <div class="quiz-items"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="results-section" id="my-results">
-    <div class="section-heading">
-      <div>
-        <p class="section-eyebrow">Your progress</p>
-        <h2>Your Quiz Results</h2>
-      </div>
-    </div>
-    <div id="results-container" class="results-container"></div>
+    <div id="quiz-container"></div>
   </section>
 </main>
 </div>
 
-<script src="dashboard.js"></script>
 <script src="supabase-config.js"></script>
+<script src="user-pages.js"></script>
+<script src="dashboard.js"></script>
 <script src="question-bank.js"></script>
 </body>
 </html>

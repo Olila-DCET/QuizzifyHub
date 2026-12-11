@@ -10,14 +10,17 @@ DATA_FILES = (
     "questions-grades-3-5.json",
     "questions-grades-6-8.json",
     "questions-grades-9-12.json",
+    "questions-k12-new-subjects.json",
     "questions-college-ge.json",
 )
 SUBJECTS = (
-    "Math",
-    "English",
     "Science",
     "Filipino",
-    "Araling Panlipunan",
+    "English",
+    "ESP",
+    "Math",
+    "MAPEH",
+    "TLE",
 )
 GRADES = ("Kindergarten", *(f"Grade {grade}" for grade in range(1, 13)))
 COLLEGE_COURSES = (
@@ -57,13 +60,17 @@ COLUMNS = (
 
 
 def validate_rows(rows):
-    expected = 365
+    expected = 1455
     if len(rows) != expected:
         raise ValueError(f"Expected {expected} questions; found {len(rows)}.")
 
     required = set(COLUMNS) - {"id"}
     seen_questions = set()
     groups = defaultdict(list)
+    k12_grade_subjects = set()
+    education_counts = defaultdict(int)
+    college_courses_seen = set()
+    college_subjects_seen = set()
 
     for row_number, row in enumerate(rows, start=1):
         missing = required - row.keys()
@@ -77,27 +84,45 @@ def validate_rows(rows):
                 raise ValueError(f"Row {row_number} has an invalid K-12 grade/course.")
             if row["subject"] not in SUBJECTS:
                 raise ValueError(f"Row {row_number} has an invalid K-12 subject.")
-            group = (row["grade_level"], row["subject"])
+            k12_grade_subjects.add((row["grade_level"], row["subject"]))
+            group = ("k12", row["grade_level"], row["subject"], row["topic"])
         elif row["education_level"] == "college":
             if row["curriculum"] != "ph-ched-ge":
                 raise ValueError(f"Row {row_number} has the wrong college curriculum.")
             if row["grade_level"] is not None or row["course"] not in COLLEGE_COURSES:
                 raise ValueError(f"Row {row_number} has an invalid college course.")
-            group = (row["course"],)
+            if row["subject"] not in SUBJECTS:
+                raise ValueError(f"Row {row_number} has an invalid college subject.")
+            college_courses_seen.add(row["course"])
+            college_subjects_seen.add(row["subject"])
+            group = ("college", row["subject"], row["topic"])
         else:
             raise ValueError(f"Row {row_number} has an invalid education level.")
+        education_counts[row["education_level"]] += 1
 
+        if not isinstance(row["topic"], str) or not row["topic"].strip():
+            raise ValueError(f"Row {row_number} needs a topic.")
         if row["question_type"] != "multiple":
             raise ValueError(f"Row {row_number} is not multiple choice.")
-        if not isinstance(row["options"], list) or len(row["options"]) != 4:
+        options = row["options"]
+        if (
+            not isinstance(options, list)
+            or len(options) != 4
+            or not all(isinstance(option, str) and option.strip() for option in options)
+        ):
             raise ValueError(f"Row {row_number} must have exactly four options.")
-        if len(set(row["options"])) != 4:
+        if len({" ".join(option.split()) for option in options}) != 4:
             raise ValueError(f"Row {row_number} has duplicate options.")
-        if row["answer"] not in {"A", "B", "C", "D"}:
+        if not isinstance(row["answer"], str) or row["answer"] not in {"A", "B", "C", "D"}:
             raise ValueError(f"Row {row_number} has an invalid answer key.")
-        if not row["options"][ord(row["answer"]) - ord("A")]:
+        if not options[ord(row["answer"]) - ord("A")]:
             raise ValueError(f"Row {row_number} has an empty correct option.")
-        if not row["question_text"].strip() or not row["explanation"].strip():
+        if (
+            not isinstance(row["question_text"], str)
+            or not row["question_text"].strip()
+            or not isinstance(row["explanation"], str)
+            or not row["explanation"].strip()
+        ):
             raise ValueError(f"Row {row_number} needs a question and explanation.")
         if row["source_title"] != SOURCE_TITLE:
             raise ValueError(f"Row {row_number} has unexpected source metadata.")
@@ -120,20 +145,35 @@ def validate_rows(rows):
         seen_questions.add(identity)
         groups[group].append(row)
 
-    for grade in GRADES:
-        for subject in SUBJECTS:
-            questions = groups.get((grade, subject), [])
-            if len(questions) != 5:
-                raise ValueError(f"{grade} / {subject}: expected 5, found {len(questions)}.")
-            if set(question["answer"] for question in questions) != set("ABCD"):
-                raise ValueError(f"{grade} / {subject}: answer positions are not balanced.")
+    expected_grade_subjects = {
+        (grade, subject)
+        for grade in GRADES
+        for subject in SUBJECTS
+    }
+    if k12_grade_subjects != expected_grade_subjects:
+        missing = sorted(expected_grade_subjects - k12_grade_subjects)
+        raise ValueError(f"Missing K-12 grade/subject groups: {missing}")
 
-    for course in COLLEGE_COURSES:
-        questions = groups.get((course,), [])
+    if education_counts != {"k12": 1255, "college": 200}:
+        raise ValueError(f"Expected 1,255 K-12 and 200 college questions; found {dict(education_counts)}.")
+    if college_courses_seen != set(COLLEGE_COURSES):
+        raise ValueError("The College set must retain all eight original course values.")
+    if college_subjects_seen != set(SUBJECTS):
+        raise ValueError("The College set must use all seven shared subject categories.")
+
+    k12_group_count = sum(group[0] == "k12" for group in groups)
+    college_group_count = sum(group[0] == "college" for group in groups)
+    if (k12_group_count, college_group_count) != (251, 40):
+        raise ValueError(
+            "Expected 251 K-12 and 40 college topic groups; "
+            f"found {k12_group_count} and {college_group_count}."
+        )
+
+    for group, questions in groups.items():
         if len(questions) != 5:
-            raise ValueError(f"{course}: expected 5, found {len(questions)}.")
+            raise ValueError(f"{' / '.join(group)}: expected 5, found {len(questions)}.")
         if set(question["answer"] for question in questions) != set("ABCD"):
-            raise ValueError(f"{course}: answer positions are not balanced.")
+            raise ValueError(f"{' / '.join(group)}: answer positions are not balanced.")
 
 
 def sql_string(value):
